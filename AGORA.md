@@ -63,6 +63,7 @@ l'utilisateur tranche. Codex ne modifie jamais le code. Règle complète : MD-LI
 **Auteur** : session <8 car. du trailer Claude-Session> — lu sur `<sha court>`
 **Proposition** : trois lignes maximum.
 **Critère déclencheur** : n° et lequel.
+**Contradicteur** : Codex | session B (Codex répond seul au « pull » de l'utilisateur, `AGENTS.md`)
 **Ce que ça engage** : ce qui serait coûteux à défaire.
 **Non vérifié par l'auteur** : ...
 **Si personne ne répond, je fais quoi ?**

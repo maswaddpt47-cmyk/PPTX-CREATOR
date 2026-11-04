@@ -35,6 +35,7 @@ commite, et fournit la phrase de relais à coller dans l'autre session.
 **L'AGORA ne bloque jamais** — le travail continue en parallèle. C'est
 l'utilisateur qui décide de coller la phrase de relais ou non, et qui tranche
 in fine.
+**Bloc pour Codex : dire « pull » à Codex suffit** (son `AGENTS.md` le fait répondre, MD-LIB `agora.md` §12, 03/11/2026) ; la session qui ouvre le bloc l'annonce quand même à l'utilisateur, en une ligne, dès qu'il est en ligne.
 
 Gabarit du bloc, règles de réponse (jamais répondre à son propre bloc,
 append-only + push direct sur `main`, aucune donnée d'usager) et section
