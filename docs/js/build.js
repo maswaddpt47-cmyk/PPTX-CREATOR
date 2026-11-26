@@ -317,7 +317,14 @@
 
     const { groups } = await assembleDeck(deck, model, options);
     const blob = await deck.finalize();
-    return { blob, model, groups, keptCount: model.contentSlides.length, droppedCount };
+    return {
+      blob,
+      model,
+      groups,
+      keptCount: model.contentSlides.length,
+      droppedCount,
+      skippedTitleOnlyCount: model.skippedTitleOnly || 0,
+    };
   }
 
   async function generateDeck(gabaritBuffer, sourceBuffer, options) {

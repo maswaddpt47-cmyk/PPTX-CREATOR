@@ -173,7 +173,8 @@
     );
     const blob = await deck.finalize();
 
-    return { blob, sectionCount: sommaireHeadings.length, dedupDroppedCount, durationDroppedCount };
+    const skippedTitleOnlyCount = sourceModels.reduce((n, m) => n + (m.skippedTitleOnly || 0), 0);
+    return { blob, sectionCount: sommaireHeadings.length, dedupDroppedCount, durationDroppedCount, skippedTitleOnlyCount };
   }
 
   global.PG_MULTI_BUILD = { generateMultiDeck, SIMILARITY_THRESHOLD };

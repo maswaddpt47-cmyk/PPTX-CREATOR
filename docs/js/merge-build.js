@@ -142,7 +142,14 @@
     const { groups } = await assembleDeck(deck, model, options);
     const blob = await deck.finalize();
 
-    return { blob, model, groups, pixResult, keptCount: model.contentSlides.length };
+    return {
+      blob,
+      model,
+      groups,
+      pixResult,
+      keptCount: model.contentSlides.length,
+      skippedTitleOnlyCount: oldModel.skippedTitleOnly || 0,
+    };
   }
 
   global.PG_MERGE_BUILD = { generateMergedDeck, MINUTES_PER_SLIDE, DEFAULT_TARGET_MINUTES };

@@ -498,6 +498,11 @@
     const contentNums = slideNums.slice(2);
     const contentSlides = [];
     let closing = null;
+    // Title-only slides (section dividers) carry no content: keeping them
+    // produced an empty slide with a red "contenu de cette diapositive"
+    // alert (constaté le 26/11/2026, retest D-016). They are skipped but
+    // counted, so the UI can say so instead of dropping them silently.
+    let skippedTitleOnly = 0;
     for (let i = 0; i < contentNums.length; i++) {
       const num = contentNums[i];
       const shapes = readShapes(docs[num]);
@@ -509,6 +514,10 @@
         ...extracted.items.map((it) => `${it.heading} ${it.body}`),
       ].join(" ");
       if (looksLikeDeptContactDuplicate(entryText)) continue;
+      if (!extracted.intro && !extracted.items.length && !extracted.table && !extracted.imageRid) {
+        skippedTitleOnly++;
+        continue;
+      }
       const image = await resolveSlideImage(pkg, num, extracted.imageRid);
       const entry = { num, ...extracted, image };
       if (image && window.PG_ILLUSTRATIONS) {
@@ -527,7 +536,7 @@
       }
     }
 
-    return { title, programme, contentSlides, closing, tokenize };
+    return { title, programme, contentSlides, closing, skippedTitleOnly, tokenize };
   }
 
   global.PG_SOURCE = {

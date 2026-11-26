@@ -110,8 +110,13 @@
     return CLOSING_KEYWORDS.some((k) => norm.includes(k));
   }
 
-  function newSlide(title) {
-    return { title, intro: "", items: [], image: null, table: null };
+  /* sectionIndex: the Titre 1 the slide sits under, known at parse time —
+     without it classifyContentSlides() re-guesses the section by keyword
+     overlap and piles slides under the wrong (usually first) one (constaté
+     le 26/11/2026, retest D-016 : même défaut que le mode "Depuis un
+     thème" corrigé le 29/09/2026). */
+  function newSlide(title, sectionIndex) {
+    return { title, intro: "", items: [], image: null, table: null, sectionIndex };
   }
 
   async function parseDocxToModel(arrayBuffer) {
@@ -177,11 +182,16 @@
       }
       if (p.style === "h2") {
         flushSlide();
-        currentSlide = newSlide(p.text);
+        currentSlide = newSlide(p.text, programme.length ? programme.length - 1 : undefined);
         continue;
       }
       if (p.style === "h3") {
-        if (!currentSlide) currentSlide = newSlide(currentProgramme ? currentProgramme.heading : "");
+        if (!currentSlide) {
+          currentSlide = newSlide(
+            currentProgramme ? currentProgramme.heading : "",
+            programme.length ? programme.length - 1 : undefined
+          );
+        }
         currentItem = { heading: p.text, body: "" };
         currentSlide.items.push(currentItem);
         continue;
@@ -210,7 +220,7 @@
           ? currentProgramme.body + "\n" + p.text
           : p.text;
         if (!sawBodyUnderH1) {
-          currentSlide = newSlide(currentProgramme.heading);
+          currentSlide = newSlide(currentProgramme.heading, programme.length - 1);
           currentSlide.intro = p.text;
           sawBodyUnderH1 = true;
         } else {
@@ -222,6 +232,14 @@
       // stray shapes outside any recognized slide layout.
     }
     flushSlide();
+
+    // A slide met before any Titre 1 has no section yet: attach it to the
+    // first one so the classifier keeps the whole document on the known
+    // structure (it falls back to keyword guessing if a single slide lacks
+    // a valid sectionIndex).
+    if (programme.length) {
+      for (const slide of contentSlides) if (slide.sectionIndex === undefined) slide.sectionIndex = 0;
+    }
 
     let closing = null;
     if (contentSlides.length && looksLikeClosing(contentSlides[contentSlides.length - 1].title)) {

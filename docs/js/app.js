@@ -183,13 +183,19 @@
 
   wireDropzone(dropzone, fileInput, setFile);
 
+  /* Title-only source slides (section dividers) are not carried over: say
+     so rather than dropping them silently. */
+  function skippedTitleOnlyNote(n) {
+    return n ? `\n${n} diapositive(s) à titre seul (séparateurs) non reprise(s) : le livrable crée ses propres séparateurs.` : "";
+  }
+
   async function generateFromPptx() {
     const gabaritBuffer = base64ToArrayBuffer(window.PG_GABARIT_BASE64);
     const sourceBuffer = await sourceFile.arrayBuffer();
     const targetMinutes = parseInt(pptxTargetMinutesEl.value, 10) || window.PG_BUILD.DEFAULT_TARGET_MINUTES;
     const isDocx = /\.docx$/i.test(sourceFile.name);
 
-    const { blob, keptCount, droppedCount } = await (isDocx
+    const { blob, keptCount, droppedCount, skippedTitleOnlyCount } = await (isDocx
       ? window.PG_BUILD.generateDeckFromDocx
       : window.PG_BUILD.generateDeck)(gabaritBuffer, sourceBuffer, {
       titre: titreInput.value,
@@ -202,6 +208,7 @@
     setStatus(
       `Livrable généré : ${outName}\n${keptCount} section(s) retenue(s)` +
         (droppedCount ? `, ${droppedCount} écartée(s) pour tenir dans la durée cible.` : ".") +
+        skippedTitleOnlyNote(skippedTitleOnlyCount) +
         "\nVérifiez les messages d'alerte rouge éventuels avant diffusion.",
       "success"
     );
@@ -335,7 +342,7 @@
     const sourceBuffer = await mergeSourceFile.arrayBuffer();
 
     const targetMinutes = parseInt(mergeTargetMinutesEl.value, 10) || window.PG_MERGE_BUILD.DEFAULT_TARGET_MINUTES;
-    const { blob, pixResult, keptCount } = await window.PG_MERGE_BUILD.generateMergedDeck(
+    const { blob, pixResult, keptCount, skippedTitleOnlyCount } = await window.PG_MERGE_BUILD.generateMergedDeck(
       gabaritBuffer,
       sourceBuffer,
       mergePixFiles,
@@ -351,6 +358,7 @@
     const minutes = keptCount * window.PG_MERGE_BUILD.MINUTES_PER_SLIDE;
     setStatus(
       `Livrable généré : ${outName}\n${keptCount} section(s) retenue(s) (~${minutes} min).` +
+        skippedTitleOnlyNote(skippedTitleOnlyCount) +
         "\nVérifiez les messages d'alerte rouge éventuels avant diffusion.",
       "success"
     );
@@ -387,7 +395,7 @@
     const gabaritBuffer = base64ToArrayBuffer(window.PG_GABARIT_BASE64);
     const targetMinutes = parseInt(multiTargetMinutesEl.value, 10) || window.PG_BUILD.DEFAULT_TARGET_MINUTES;
 
-    const { blob, sectionCount, dedupDroppedCount, durationDroppedCount } = await window.PG_MULTI_BUILD.generateMultiDeck(
+    const { blob, sectionCount, dedupDroppedCount, durationDroppedCount, skippedTitleOnlyCount } = await window.PG_MULTI_BUILD.generateMultiDeck(
       gabaritBuffer,
       multiFiles,
       { titre: titreInput.value, thematique: thematiqueInput.value, targetMinutes }
@@ -399,6 +407,9 @@
     }
     if (durationDroppedCount) {
       summaryHtml += `<p class="unmatched">${durationDroppedCount} diapositive(s) supplémentaire(s) écartée(s) pour tenir dans la durée cible (sources les plus tardives réduites en premier).</p>`;
+    }
+    if (skippedTitleOnlyCount) {
+      summaryHtml += `<p class="unmatched">${skippedTitleOnlyNote(skippedTitleOnlyCount).trim()}</p>`;
     }
     multiSummaryEl.innerHTML = summaryHtml;
     multiSummaryEl.hidden = false;
