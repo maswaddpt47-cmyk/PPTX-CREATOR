@@ -1,6 +1,6 @@
 # CHANTIERS — PPTX-CREATOR
 
-État au **26/11/2026** (code inchangé depuis `6bd3de1` ; retest D-016 en fin de fichier).
+État au **26/11/2026** (code : correctifs E3 et E4, `be452b6` ; retests D-016 en fin de fichier).
 
 ## Décisions à trancher
 
@@ -12,10 +12,27 @@ Aucun. (Import .docx Word FR confirmé par l'utilisateur le 30/09/2026 sur
 "Prompt Entretien IA.docx" ; LibreOffice jamais testé — à rouvrir si un
 export LibreOffice est refusé.)
 
-Écarts E1 à E4 constatés au retest du 26/11/2026 (bloc en fin de fichier),
-rien corrigé : en attente de la décision de l'utilisateur sur la suite.
+Retest D-016 du 26/11/2026 (blocs en fin de fichier) : E3 et E4 corrigés ;
+E1 et E2 non corrigés par décision de l'utilisateur (option 3, voir « Points
+à ne pas défaire »). Reste le mineur (bibliothèque : dédoublonnage par
+libellé + taille, 4 → 9 entrées après réimport) et le retest sur le vrai
+support D-016, introuvable à ce jour.
 
 ## Points à ne pas défaire
+
+- Décision du 26/11/2026 (option 3) : un PPTX généré par l'outil n'est PAS une
+  entrée valable des modes « Adapter » et « Fusionner » (réservés aux anciens
+  supports, `index.html:170`). `extractSourceModel` n'est pas modifié pour les
+  reconnaître (E1, E2 : leur contenu parasite — diapos du modèle, sommaire
+  faux en fusion — est connu et assumé). Ne pas le « corriger » sans nouvelle
+  décision. Le chemin « réviser » d'un deck généré passe par
+  `extractGeneratedDeckModel`.
+- `doc-extract.js` pose `sectionIndex` sur chaque diapo (Titre 1 connu à la
+  lecture ; une diapo placée avant tout Titre 1 est rattachée à la 1re partie).
+  Ne pas le retirer : le classifieur regroupe sinon par mots-clés (E3).
+- `extractSourceModel` ignore une diapo à titre seul (séparateur) et en
+  remonte le nombre (`skippedTitleOnly`, affiché dans les modes Adapter,
+  Enrichir et Fusionner) : ne pas la reprendre comme diapo vide (E4).
 
 - Import .docx : style de titre reconnu par son *nom* dans
   `word/styles.xml` ("heading 1"), pas par son id — Word FR écrit l'id
@@ -121,3 +138,39 @@ Limites :
   celles vues dans Impress.
 - Base64 corrompu non testé de façon représentative (l'`atob` simulé est
   tolérant, celui du navigateur lève une erreur).
+
+## Retest du 26/11/2026 — correction de E3 et E4 (support fictif)
+
+Version testée : be452b68584a8c49289502d7f4c616f1ec62c2dd (code ; le commit
+suivant ne touche que ce fichier)
+Données : fictives
+Verdict : réussi pour E3 et E4 sur données fictives, dans Node et Impress en
+ligne de commande ; pas de test navigateur
+Preuves :
+- E3 (`doc-extract.js`) : .docx fictif A, répartition par partie 5 + 0 avant,
+  2 + 3 après ; le deck passe de 13 à 14 diapos, avec le séparateur « Mettre
+  en pratique » qui manquait. B : 2 + 2. Cas limites : diapo placée avant le
+  premier Titre 1 rattachée à la 1re partie (C : 2 + 1, 12 diapos, 0 alerte) ;
+  .docx sans Titre 1 inchangé (D : 1 groupe, alerte « aucune section
+  détectée » au sommaire, comportement d'avant).
+- E4 (`source-extract.js`) : sur le même deck généré, réimport « Adapter »
+  5 alertes sans le correctif → 1 avec (reste l'alerte de la diapo vide
+  voulue) ; fusion A + B, 5 → 1 ; `skippedTitleOnlyCount` = 4 en réimport et
+  8 en fusion (séparateurs et diapos orphelines du modèle).
+- Contre-épreuve (règle 55) : correctif E3 annulé → `sectionIndex` absent,
+  5 diapos sous la 1re partie ; correctif E4 annulé → compteur à 0 et 5
+  alertes au réimport comme en fusion. Correctifs rétablis, résultats
+  ci-dessus revenus.
+- Impress : les 6 PPTX corrigés (14, 13, 19, 25, 12 et 8 diapos) s'ouvrent ;
+  pages = diapos affichées.
+Limites :
+- Pas de test dans le navigateur ni dans PowerPoint, pas de contrôle visuel
+  (débordements, lisibilité) ; le message « diapositive(s) à titre seul…
+  non reprise(s) » n'a pas été vu à l'écran, seul son compteur l'a été.
+- Le compteur de E4 compte aussi les diapos orphelines du modèle sur un deck
+  généré ; sur un ancien support réel, il ne compte que les titres seuls
+  (hypothèse non vérifiée : pas de vrai ancien support à disposition).
+- Un ancien support dont une diapo à titre seul serait voulue (« Questions ? »)
+  ne la retrouve plus : le livrable l'ignore, avec le message ci-dessus.
+- E1 et E2 non traités (décision du 26/11/2026). D-016 toujours introuvable :
+  ce n'est pas un retest sur D-016.
